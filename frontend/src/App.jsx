@@ -7,7 +7,8 @@ import StudentHome from "./pages/StudentHome.jsx";
 import AdminHome from "./pages/AdminHome.jsx";
 import DriverHome from "./pages/DriverHome.jsx";
 import Bell, { registerAppPush } from "./components/Notifications.jsx";
-import { BusFront, Download, LogOut } from "lucide-react";
+import { BusFront, Download, LogOut, Moon, Sun } from "lucide-react";
+import { useTheme } from "./theme.js";
 
 const initials = (name = "") => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
@@ -30,6 +31,7 @@ export default function App() {
   const [loading, setLoading] = useState(Boolean(auth.token));
   const navigate = useNavigate();
   const install = useInstallPrompt();
+  const [theme, toggleTheme] = useTheme();
 
   const loadMe = async () => {
     if (!auth.token) { setMe(null); setLoading(false); return; }
@@ -56,6 +58,11 @@ export default function App() {
           Smart Bus <span className="brand-sub">College Transport</span>
         </div>
         <div className="topbar-right">
+          <button className="btn ghost small icon-btn" onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            title={theme === "dark" ? "Light theme" : "Dark theme"}>
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
           {install && <button className="btn small" onClick={install}><Download size={15} /> <span className="hide-sm">Install app</span></button>}
           {me && (
             <>
