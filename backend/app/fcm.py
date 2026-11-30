@@ -28,7 +28,10 @@ def _load():
         if _creds is not None:
             return _creds, _project
         info = None
-        if config.FIREBASE_CREDENTIALS_JSON:
+        if config.FIREBASE_CREDENTIALS_B64:
+            import base64
+            info = json.loads(base64.b64decode(config.FIREBASE_CREDENTIALS_B64).decode("utf-8"))
+        elif config.FIREBASE_CREDENTIALS_JSON:
             info = json.loads(config.FIREBASE_CREDENTIALS_JSON)
         elif config.FIREBASE_CREDENTIALS_FILE and os.path.exists(config.FIREBASE_CREDENTIALS_FILE):
             with open(config.FIREBASE_CREDENTIALS_FILE, encoding="utf-8") as f:

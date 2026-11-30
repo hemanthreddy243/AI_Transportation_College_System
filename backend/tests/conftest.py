@@ -19,6 +19,7 @@ os.environ["VAPID_PRIVATE_KEY"] = ""
 # Tests never use a real Firebase key, even if backend/firebase-service-account.json exists.
 os.environ["FIREBASE_CREDENTIALS_FILE"] = ""
 os.environ["FIREBASE_CREDENTIALS_JSON"] = ""
+os.environ["FIREBASE_CREDENTIALS_B64"] = ""
 
 # Postgres mode: TEST_DATABASE_URL=postgresql://... runs every test against Postgres with a fresh schema.
 import pytest  # noqa: E402

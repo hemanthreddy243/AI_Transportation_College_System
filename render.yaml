@@ -1,7 +1,9 @@
 # Render Blueprint: render.com -> New -> Blueprint -> pick this repo
+# Singapore: closest Render region to India, next to the Neon database (ap-southeast-1).
 services:
   - type: web
-    name: smart-bus
+    name: smart-bus-sg
+    region: singapore
     runtime: docker
     plan: free
     branch: main          # only main goes live; work happens on dev
@@ -24,9 +26,11 @@ services:
         value: College Transport
       - key: DATABASE_URL
         sync: false       # postgresql://... (Neon). Without it the demo uses SQLite and resets on restart.
-      - key: FIREBASE_CREDENTIALS_JSON
-        sync: false       # paste the whole Firebase service-account JSON (Android push)
+      - key: FIREBASE_CREDENTIALS_B64
+        sync: false       # Firebase service-account JSON, base64-encoded (Android push)
       - key: VAPID_PUBLIC_KEY
         sync: false       # Web Push keys (same values as backend/.env)
       - key: VAPID_PRIVATE_KEY
         sync: false
+      - key: VAPID_SUBJECT
+        value: https://github.com/hemanthreddy243/AI_Transportation_College_System
