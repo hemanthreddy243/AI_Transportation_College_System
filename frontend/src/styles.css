@@ -4,11 +4,11 @@
    ===================================================================== */
 :root {
   /* neutrals (slate) */
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --border: #e3e6eb;
-  --border-strong: #cfd4dc;
+  --bg: #faf7f0;          /* creamy off-white */
+  --surface: #fffefb;     /* warm white cards */
+  --surface-2: #f4f0e7;
+  --border: #e8e2d5;
+  --border-strong: #d6cebd;
   --text: #0f172a;
   --text-2: #334155;
   --muted: #64748b;
