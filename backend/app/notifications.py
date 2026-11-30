@@ -123,7 +123,7 @@ def arrival_alerts(db, bus_id: int, live: dict) -> list[dict]:
                        [(route["poll_id"], u, clock.now_iso()) for u in riders])
         mins = max(1, round(eta))
         at = (clock.now() + timedelta(minutes=eta)).strftime("%I:%M %p").lstrip("0")
-        items += create(db, riders, "bus_arrival", f"🚌 Bus {bus['number']} is ~{mins} min away",
+        items += create(db, riders, "bus_arrival", f"Bus {bus['number']} is ~{mins} min away",
                         f"Head to {stop['name']} now. Expected around {at}.", url="/")
     return items
 
@@ -235,7 +235,7 @@ async def fee_reminder(user=Depends(admin), db=Depends(get_db)):
     users = students_unpaid(db)
     if not users:
         raise HTTPException(400, "Every registered student has paid. Nothing to send.")
-    title = "💳 Transport fee pending"
+    title = "Transport fee pending"
     body = (f"Your transport fee of ₹{int(s['transport_fee']):,} for {s['academic_year']} is pending. "
             "Pay it in the Smart Bus app to keep booking your bus seat.")
     return await _broadcast(db, user, "fee_reminder", title, body, "students with fee pending", users)

@@ -21,8 +21,13 @@ export async function enablePush() {
   const perm = await Notification.requestPermission();
   if (perm !== "granted") throw new Error("Notifications are blocked. Allow them in your browser's site settings.");
   const reg = await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription())
-    || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }));
+  let sub;
+  try {
+    sub = (await reg.pushManager.getSubscription())
+      || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }));
+  } catch {
+    throw new Error("This browser couldn't turn on notifications (private/incognito windows can't). Open the app in a normal Chrome window or install it, then try again.");
+  }
   const json = sub.toJSON();
   await api("/me/push/subscribe", { method: "POST", body: { endpoint: json.endpoint, keys: json.keys } });
 }
