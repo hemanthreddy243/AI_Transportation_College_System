@@ -15,7 +15,7 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import sync_playwright
 
-BASE = sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "https://smart-bus-48vw.onrender.com"
+BASE = sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "https://smart-bus-sg.onrender.com"
 SHOTS = Path(sys.argv[1]); SHOTS.mkdir(parents=True, exist_ok=True)
 REGISTERED = "22B81A020007"            # pre-registered demo student (password student123)
 NEW_UNPAID = [("22B81A050030", "Sai Patel"), ("22B81A020031", "Ananya Sharma"), ("22B81A660038", "Harsha Iyer")]
@@ -36,6 +36,19 @@ def shot(page, name):
     page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True)
 
 
+def unpaid_candidates():
+    """The demo college records are generated deterministically, so rebuild them in a throwaway
+    SQLite folder and list students whose fee is pending (same records as on the server)."""
+    import os, subprocess, tempfile, json as _json
+    d = tempfile.mkdtemp()
+    code = ("import os,json; os.environ['DATABASE_URL']=''; from app.seed import seed; seed(scale='demo'); "
+            "from app.college_db import get_directory; "
+            "print(json.dumps([[s.student_id, s.name] for s in get_directory().all_students() if not s.fee_paid]))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=str(Path(__file__).parent),
+                         env={**os.environ, "DATA_DIR": d, "DATABASE_URL": "", "SEED_SCALE": "demo"}).stdout
+    return _json.loads(out.strip().splitlines()[-1]) if out.strip() else NEW_UNPAID
+
+
 def login(page, user, pw):
     page.goto(f"{BASE}/login")
     page.evaluate("localStorage.clear()")
@@ -44,6 +57,52 @@ def login(page, user, pw):
     page.get_by_label("Password").fill(pw)
     page.get_by_role("button", name="Log in").click()
     page.get_by_role("button", name="Log out").wait_for()
+
+
+def pay_with_razorpay(page):
+    """Completes Razorpay Checkout in TEST mode: test mobile -> Netbanking -> bank -> 'Success' on the test bank page."""
+    frame = page.frame_locator("iframe.razorpay-checkout-frame")
+    page.locator("iframe.razorpay-checkout-frame").wait_for()
+    phone = frame.locator("input[type=tel]").first
+    phone.wait_for()
+    time.sleep(1.5)
+    shot(page, "f03a_razorpay_checkout")
+    phone.click()
+    phone.press_sequentially("9876543210", delay=60)   # a test number, typed like a person
+    # Desktop layout: Enter closes a small contact pop-up. Phone layout: a full-screen form with its own
+    # Continue button. Click whichever Continue is visible, then wait for the payment options.
+    cont = frame.get_by_role("button", name="Continue")
+    for i in range(cont.count()):
+        if cont.nth(i).is_visible():
+            cont.nth(i).click()
+            break
+    frame.get_by_text("Netbanking", exact=True).first.wait_for(timeout=30000)
+    time.sleep(1.5)
+    frame.get_by_text("Netbanking", exact=True).first.click()
+    time.sleep(2)
+    bank = frame.get_by_text("Canara Bank", exact=False).first
+    if not bank.count():
+        bank = frame.locator("[role=radio], label").filter(has_text="Bank").first
+    ctx = page.context
+    before = len(ctx.pages)
+    bank.click()   # phone layout: tapping a bank starts the payment immediately
+    t0 = time.time()
+    while len(ctx.pages) == before and time.time() - t0 < 6:
+        time.sleep(0.3)
+    shot(page, "f03b_razorpay_netbanking")
+    if len(ctx.pages) == before:  # desktop layout: there's a separate Pay Now button
+        pay = frame.get_by_role("button", name="Pay Now")
+        (pay if pay.count() else frame.get_by_role("button").filter(has_text="Pay").last).click(no_wait_after=True)
+        t0 = time.time()
+        while len(ctx.pages) == before and time.time() - t0 < 60:
+            time.sleep(0.3)
+    bank_page = ctx.pages[-1]  # Razorpay's test bank page
+    bank_page.wait_for_load_state()
+    time.sleep(2)
+    bank_page.screenshot(path=str(SHOTS / "f03c_razorpay_test_bank.png"))
+    bank_page.get_by_role("button", name="Success").click()
+    page.get_by_text("Payment successful").wait_for(timeout=90000)
+    return page.get_by_role("dialog").locator(".receipt code").inner_text()
 
 
 def main():
@@ -78,9 +137,9 @@ def main():
 
         # 2. New student, fee pending: register -> blocked -> pay -> vote
         sid = name = None
-        for s, n in NEW_UNPAID:
+        for s, n in unpaid_candidates():
             r = api.post("/auth/login", json={"username": s, "password": "student123"})
-            if r.status_code != 200:
+            if r.status_code == 401:   # not registered yet
                 sid, name = s, n
                 break
         log(f"2. New student {name} ({sid}) registers with fee pending")
@@ -97,9 +156,11 @@ def main():
         msg = newbie.locator(".alert.error").first; msg.wait_for()
         check("vote blocked until fee paid", "pending" in msg.inner_text(), msg.inner_text())
         time.sleep(PAUSE); shot(newbie, "f02_new_student_blocked")
+        tok = api.post("/auth/login", json={"username": sid, "password": "student123"}).json()["token"]
+        gateway = api.get("/me/fee", headers={"Authorization": f"Bearer {tok}"}).json()["gateway"]
+        log(f"   payment gateway on this server: {gateway}")
         newbie.get_by_role("button", name="Pay now").click()
-        demo_checkout = newbie.get_by_role("button", name="UPI").count() > 0
-        if demo_checkout:
+        if gateway == "demo":
             newbie.get_by_role("button", name="UPI").click()
             newbie.get_by_role("button", name="(demo)").click()
             newbie.get_by_text("Payment successful").wait_for()
@@ -108,7 +169,10 @@ def main():
             time.sleep(PAUSE); shot(newbie, "f03_receipt")
             newbie.get_by_role("button", name="Done").click()
         else:
-            check("Razorpay checkout opened (keys set on server)", True, "complete payment manually")
+            ref = pay_with_razorpay(newbie)
+            check("fee paid through Razorpay (test mode), signature verified", ref.startswith("pay_"), ref)
+            time.sleep(PAUSE); shot(newbie, "f03_receipt")
+            newbie.get_by_role("button", name="Done").click()
         newbie.get_by_role("button", name="✅ Yes, I'm coming").click()
         newbie.get_by_text("Your answer:").wait_for()
         check("paid student can vote", newbie.locator(".profile .badge").inner_text() == "Paid")

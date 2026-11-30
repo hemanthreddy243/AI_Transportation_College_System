@@ -10,7 +10,7 @@ Everything needed to publish `in.smartbus.app` on Google Play.
 | `icon-512.png` | Store listing → App icon (512×512) |
 | `feature-graphic-1024x500.png` | Store listing → Feature graphic |
 | `phone-*.png` | Store listing → Phone screenshots (at least 2) |
-| https://smart-bus-48vw.onrender.com/privacy.html | App content → Privacy policy URL |
+| https://smart-bus-sg.onrender.com/privacy.html | App content → Privacy policy URL |
 
 ## Store listing text
 
@@ -37,7 +37,7 @@ Your college must be using Smart Bus. Log in with your college Student ID.
 
 ## App content answers (Policy → App content)
 
-- **Privacy policy:** https://smart-bus-48vw.onrender.com/privacy.html
+- **Privacy policy:** https://smart-bus-sg.onrender.com/privacy.html
 - **Ads:** No ads.
 - **App access:** Login required. Give reviewers a demo account:
   student `22B81A020007` / `student123`, driver `driver1` / `driver123`, admin `admin` / `admin123`.

@@ -70,7 +70,7 @@ AI_ENABLED = os.getenv("AI_ENABLED", "1") == "1"
 # Notifications: Web Push (VAPID) keys in backend/.env; alert riders this many minutes before their bus
 VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
-VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "https://smart-bus-48vw.onrender.com")
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "https://smart-bus-sg.onrender.com")
 ARRIVAL_ALERT_MIN = float(os.getenv("ARRIVAL_ALERT_MIN", "20"))
 # Database: SQLite file by default (mock/dev/tests). Set DATABASE_URL=postgresql://... for a real,
 # persistent database (e.g. Neon) - data then survives restarts and redeploys.

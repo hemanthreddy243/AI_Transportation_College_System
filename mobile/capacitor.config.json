@@ -3,7 +3,7 @@
   "appName": "Smart Bus",
   "webDir": "www",
   "server": {
-    "url": "https://smart-bus-48vw.onrender.com",
+    "url": "https://smart-bus-sg.onrender.com",
     "cleartext": false,
     "errorPath": "index.html"
   },

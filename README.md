@@ -6,7 +6,7 @@ Students vote each evening whether they'll take the bus tomorrow. When voting cl
 agent combines stops into the **fewest buses that fit everyone without exceeding any bus's seats**,
 assigns every student to a specific bus, and that student can then **track their bus live**.
 
-**Live demo:** https://smart-bus-48vw.onrender.com. Log in as `admin` / `admin123`, a driver
+**Live demo:** https://smart-bus-sg.onrender.com. Log in as `admin` / `admin123`, a driver
 (`driver1` / `driver123`) or any pre-registered student (`student123`). The free plan sleeps when
 idle, so the first load can take about 30 s. Demo data resets on every restart.
 
