@@ -123,6 +123,7 @@ export default function Bell() {
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
 const PushNotifications = registerPlugin("PushNotifications");
+let listenersAdded = false;
 
 /**
  * In the Android app: ask for notification permission and send the device's Firebase token to the server.
@@ -137,13 +138,16 @@ export async function registerAppPush() {
     let perm = await PushNotifications.checkPermissions();
     if (perm.receive === "prompt") perm = await PushNotifications.requestPermissions();
     if (perm.receive !== "granted") return;
-    await PushNotifications.removeAllListeners();
-    await PushNotifications.addListener("registration", ({ value }) =>
-      api("/me/push/fcm-token", { method: "POST", body: { token: value } }).catch(() => {}));
-    await PushNotifications.addListener("pushNotificationActionPerformed", (a) => {
-      const url = a.notification?.data?.url;
-      if (url && url !== window.location.pathname) window.location.href = url;
-    });
+    if (!listenersAdded) {          // attach once, before register(), so the token event is never missed
+      listenersAdded = true;
+      await PushNotifications.addListener("registration", ({ value }) =>
+        api("/me/push/fcm-token", { method: "POST", body: { token: value } }).catch(() => {}));
+      await PushNotifications.addListener("registrationError", (e) => console.warn("Push registration failed", e?.error));
+      await PushNotifications.addListener("pushNotificationActionPerformed", (a) => {
+        const url = a.notification?.data?.url;
+        if (url && url !== window.location.pathname) window.location.href = url;
+      });
+    }
     await PushNotifications.register();
   } catch { /* push is optional: never break the app */ }
 }
