@@ -227,8 +227,9 @@ def test_live_tracking_pushes_fixes_and_etas_to_the_student(client, student, my_
 
         # 40 minutes later the bus reaches campus (a jump this far within seconds would be rejected)
         import app.main as main_mod
+        from app import clock
 
-        later = (datetime.now() + timedelta(minutes=40)).replace(microsecond=0).isoformat()
+        later = (clock.now() + timedelta(minutes=40)).replace(microsecond=0).isoformat()  # server (college) time, not this machine's
         real_now = main_mod.now_iso
         main_mod.now_iso = lambda: later
         try:
