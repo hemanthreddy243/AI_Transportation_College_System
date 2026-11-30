@@ -1,3 +1,4 @@
+from dbq import AppDB  # noqa: E402
 import hashlib
 import hmac
 import json
@@ -39,7 +40,7 @@ def setup_gateway(monkeypatch, paid_amount=None):
 def register_unpaid(client):
     from app.college_db import get_directory
     import sqlite3, os
-    reg = {r[0] for r in sqlite3.connect(os.environ["APP_DB_PATH"]).execute("SELECT username FROM users")}
+    reg = {r[0] for r in AppDB().execute("SELECT username FROM users")}
     s = next(x for x in get_directory().all_students() if not x.fee_paid and x.student_id not in reg)
     r = client.post("/api/auth/register", json={"student_id": s.student_id, "name": s.name, "password": "secret1"})
     return s, {"Authorization": f"Bearer {r.json()['token']}"}

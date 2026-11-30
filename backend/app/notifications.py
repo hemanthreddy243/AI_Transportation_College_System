@@ -20,6 +20,7 @@ from .auth import current_user, require_role
 from .college_db import get_directory
 from .db import get_db, session
 from .hub import hub
+from . import fcm
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -47,6 +48,8 @@ async def deliver(items: list[dict]):
         await hub.notify_user(it["username"], {"type": "notification", "data": it})
     if items and config.VAPID_PRIVATE_KEY:
         asyncio.get_running_loop().run_in_executor(None, send_web_push, items)
+    if items and fcm.enabled():
+        asyncio.get_running_loop().run_in_executor(None, fcm.send, items)
 
 
 def send_web_push(items: list[dict]):
@@ -159,7 +162,20 @@ def mark_read(body: ReadIn, user=Depends(current_user), db=Depends(get_db)):
 
 @router.get("/api/push/key")
 def push_key():
-    return {"public_key": config.VAPID_PUBLIC_KEY or None}
+    return {"public_key": config.VAPID_PUBLIC_KEY or None, "fcm": fcm.enabled()}
+
+
+class FcmTokenIn(BaseModel):
+    token: str = Field(min_length=20, max_length=4096)
+
+
+@router.post("/api/me/push/fcm-token")
+def save_fcm_token(body: FcmTokenIn, user=Depends(current_user), db=Depends(get_db)):
+    """The Android app registers its Firebase token after the user allows notifications."""
+    db.execute("""INSERT INTO fcm_tokens (username, token, created_at) VALUES (?,?,?)
+                  ON CONFLICT(token) DO UPDATE SET username = excluded.username""",
+               (user["username"], body.token, clock.now_iso()))
+    return {"ok": True}
 
 
 class SubKeys(BaseModel):
@@ -252,6 +268,10 @@ def broadcasts(_=Depends(admin), db=Depends(get_db)):
         "students": len(students_all(db)),
         "unpaid_registered": len(students_unpaid(db)),
         "unpaid_unregistered": max(0, unregistered_unpaid),
-        "push_subscribers": db.execute("SELECT COUNT(DISTINCT username) FROM push_subscriptions").fetchone()[0],
+        "push_subscribers": db.execute(
+            """SELECT COUNT(DISTINCT username) FROM (SELECT username FROM push_subscriptions
+               UNION SELECT username FROM fcm_tokens) u""").fetchone()[0],
+        "app_devices": db.execute("SELECT COUNT(*) FROM fcm_tokens").fetchone()[0],
+        "fcm_enabled": fcm.enabled(),
         "arrival_alert_min": config.ARRIVAL_ALERT_MIN,
     }

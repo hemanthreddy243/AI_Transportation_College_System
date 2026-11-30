@@ -72,6 +72,13 @@ VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
 VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "https://smart-bus-48vw.onrender.com")
 ARRIVAL_ALERT_MIN = float(os.getenv("ARRIVAL_ALERT_MIN", "20"))
+# Database: SQLite file by default (mock/dev/tests). Set DATABASE_URL=postgresql://... for a real,
+# persistent database (e.g. Neon) - data then survives restarts and redeploys.
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+
+# Firebase Cloud Messaging (Android app push): service-account key as a file (local) or as JSON text (Render)
+FIREBASE_CREDENTIALS_FILE = os.getenv("FIREBASE_CREDENTIALS_FILE", str(BASE_DIR / "firebase-service-account.json"))
+FIREBASE_CREDENTIALS_JSON = os.getenv("FIREBASE_CREDENTIALS_JSON", "")
 APP_TIMEZONE = os.getenv("APP_TIMEZONE", "Asia/Kolkata")  # college local time (servers run on UTC)
 SEED_SCALE = os.getenv("SEED_SCALE", "demo")  # demo data created on first start
 

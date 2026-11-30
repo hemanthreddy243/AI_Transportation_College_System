@@ -6,7 +6,7 @@ import Register from "./pages/Register.jsx";
 import StudentHome from "./pages/StudentHome.jsx";
 import AdminHome from "./pages/AdminHome.jsx";
 import DriverHome from "./pages/DriverHome.jsx";
-import Bell from "./components/Notifications.jsx";
+import Bell, { registerAppPush } from "./components/Notifications.jsx";
 
 // Shows an "Install app" button when the browser offers to install the PWA (Android Chrome/Edge, desktop).
 function useInstallPrompt() {
@@ -34,6 +34,7 @@ export default function App() {
   };
 
   useEffect(() => { loadMe(); }, []);
+  useEffect(() => { if (me) registerAppPush(); }, [me?.username]); // Android app: Firebase push
 
   const onLoggedIn = async () => { setLoading(true); await loadMe(); navigate("/"); };
   const logout = () => { auth.clear(); setMe(null); navigate("/login"); };

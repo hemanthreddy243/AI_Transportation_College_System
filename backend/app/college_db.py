@@ -28,10 +28,19 @@ class CollegeDirectory(Protocol):
 
 
 class MockSqliteDirectory:
+    """Mock college records. SQLite file by default; with DATABASE_URL they live in the same Postgres
+    database (table college_students), so fee payments made online survive restarts."""
+
     def __init__(self, path=config.COLLEGE_DB_PATH):
         self.path = path
+        self.table = "college_students" if config.DATABASE_URL else "students"
+        # keep the records in the order they were created (same demo data on SQLite and Postgres)
+        self.order = "seq" if config.DATABASE_URL else "rowid"
 
     def _conn(self):
+        if config.DATABASE_URL:
+            from .db import connect
+            return connect()
         conn = sqlite3.connect(self.path)
         conn.row_factory = sqlite3.Row
         return conn
@@ -39,7 +48,8 @@ class MockSqliteDirectory:
     def init_schema(self):
         with self._conn() as c:
             c.execute(
-                """CREATE TABLE IF NOT EXISTS students (
+                f"""CREATE TABLE IF NOT EXISTS {self.table} (
+                    {"seq BIGSERIAL," if config.DATABASE_URL else ""}
                     student_id TEXT PRIMARY KEY,
                     name TEXT NOT NULL,
                     stop_id TEXT NOT NULL,
@@ -54,18 +64,18 @@ class MockSqliteDirectory:
     def lookup(self, student_id: str) -> CollegeStudent | None:
         with self._conn() as c:
             r = c.execute(
-                "SELECT * FROM students WHERE student_id = ?", (student_id.strip().upper(),)
+                f"SELECT * FROM {self.table} WHERE student_id = ?", (student_id.strip().upper(),)
             ).fetchone()
         return self._row(r) if r else None
 
     def all_students(self) -> list[CollegeStudent]:
         with self._conn() as c:
-            return [self._row(r) for r in c.execute("SELECT * FROM students")]
+            return [self._row(r) for r in c.execute(f"SELECT * FROM {self.table} ORDER BY {self.order}")]
 
     def mark_fee_paid(self, student_id: str) -> None:
         # Real integration: write back to the college ERP (or let the accounts office reconcile).
         with self._conn() as c:
-            c.execute("UPDATE students SET fee_paid = 1 WHERE student_id = ?", (student_id.strip().upper(),))
+            c.execute(f"UPDATE {self.table} SET fee_paid = 1 WHERE student_id = ?", (student_id.strip().upper(),))
 
 
 _directory: CollegeDirectory | None = None

@@ -22,3 +22,11 @@ services:
         sync: false       # same secret as the webhook in the Razorpay dashboard
       - key: COLLEGE_DISPLAY_NAME
         value: College Transport
+      - key: DATABASE_URL
+        sync: false       # postgresql://... (Neon). Without it the demo uses SQLite and resets on restart.
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false       # paste the whole Firebase service-account JSON (Android push)
+      - key: VAPID_PUBLIC_KEY
+        sync: false       # Web Push keys (same values as backend/.env)
+      - key: VAPID_PRIVATE_KEY
+        sync: false

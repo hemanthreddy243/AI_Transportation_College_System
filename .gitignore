@@ -7,3 +7,8 @@ frontend/dist/
 .env
 mobile/node_modules/
 .vscode/
+
+# Firebase service account (secret)
+firebase-service-account.json
+*service-account*.json
+mobile/android/app/google-services.json

@@ -118,3 +118,32 @@ export default function Bell() {
     </>
   );
 }
+
+// ---------------------------------------------------------------- Android app (Firebase Cloud Messaging)
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+const PushNotifications = registerPlugin("PushNotifications");
+
+/**
+ * In the Android app: ask for notification permission and send the device's Firebase token to the server.
+ * Does nothing in a browser, in an APK built without Firebase, or when the server has no Firebase key.
+ */
+export async function registerAppPush() {
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("PushNotifications")) return;
+  try {
+    const { fcm } = await api("/push/key");
+    if (!fcm) return;
+    await PushNotifications.createChannel({ id: "smartbus", name: "Smart Bus", description: "Bus alerts, fees and announcements", importance: 5 });
+    let perm = await PushNotifications.checkPermissions();
+    if (perm.receive === "prompt") perm = await PushNotifications.requestPermissions();
+    if (perm.receive !== "granted") return;
+    await PushNotifications.removeAllListeners();
+    await PushNotifications.addListener("registration", ({ value }) =>
+      api("/me/push/fcm-token", { method: "POST", body: { token: value } }).catch(() => {}));
+    await PushNotifications.addListener("pushNotificationActionPerformed", (a) => {
+      const url = a.notification?.data?.url;
+      if (url && url !== window.location.pathname) window.location.href = url;
+    });
+    await PushNotifications.register();
+  } catch { /* push is optional: never break the app */ }
+}

@@ -1,5 +1,6 @@
 """API tests, split by feature: registration, voting, planning, driver/assignment,
 live tracking and access control. Each test gets a fresh app with fresh demo data."""
+from dbq import AppDB  # noqa: E402
 import importlib
 import os
 import sqlite3
@@ -47,7 +48,7 @@ def college_students():
 
 
 def registered_usernames():
-    conn = sqlite3.connect(os.environ["APP_DB_PATH"])
+    conn = AppDB()
     try:
         return {row[0] for row in conn.execute("SELECT username FROM users")}
     finally:

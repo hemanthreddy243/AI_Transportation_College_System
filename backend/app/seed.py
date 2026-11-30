@@ -81,9 +81,8 @@ def seed(reset: bool = False, scale: str = "demo"):
     cfg = SCALES[scale]
     stops_all = (STOPS + EXTRA_STOPS)[: cfg["stops"]]
     if reset:
-        for p in (config.APP_DB_PATH, config.COLLEGE_DB_PATH):
-            if p.exists():
-                p.unlink()
+        from .db import reset_all
+        reset_all()
 
     # --- mock college DB ---
     college = MockSqliteDirectory()
@@ -99,7 +98,7 @@ def seed(reset: bool = False, scale: str = "demo"):
             fee_paid = 1 if rng.random() < 0.93 else 0
             rows.append((sid, name, stop, fee_paid))
         with college._conn() as c:
-            c.executemany("INSERT INTO students VALUES (?,?,?,?)", rows)
+            c.executemany(f"INSERT INTO {college.table} (student_id, name, stop_id, fee_paid) VALUES (?,?,?,?)", rows)
 
     # --- app DB ---
     init_schema()

@@ -72,3 +72,10 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Safety: the push-notification plugin crashes the app at runtime if Firebase isn't configured.
+// Refuse to build an APK with the plugin but without google-services.json.
+if (rootProject.findProject(':capacitor-push-notifications') != null && !file('google-services.json').exists()) {
+    throw new GradleException("Push notifications are installed but android/app/google-services.json is missing. " +
+            "Download it from Firebase Console (Project settings -> Your apps -> Android) and put it there.")
+}

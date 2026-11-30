@@ -1,3 +1,4 @@
+from dbq import AppDB  # noqa: E402
 import time
 
 from test_api import admin, client, login, register  # noqa: F401
@@ -26,7 +27,7 @@ def test_announcement_reaches_all_students_and_inbox_marks_read(client, admin):
     stats = client.get("/api/admin/notifications", headers=admin).json()
     assert sent == stats["students"] > 0 and stats["history"][0]["title"] == "Holiday"
     import sqlite3, os
-    sid = sqlite3.connect(os.environ["APP_DB_PATH"]).execute("SELECT username FROM users WHERE role='student' LIMIT 1").fetchone()[0]
+    sid = AppDB().execute("SELECT username FROM users WHERE role='student' LIMIT 1").fetchone()[0]
     h = headers_for(client, sid)
     box = inbox(client, h)
     assert box["unread"] == 1 and box["items"][0]["body"] == "No buses on Friday."
@@ -38,14 +39,14 @@ def test_announcement_reaches_all_students_and_inbox_marks_read(client, admin):
 def test_fee_reminder_only_goes_to_unpaid_students(client, admin):
     from app.college_db import get_directory
     import sqlite3, os
-    taken = {r[0] for r in sqlite3.connect(os.environ["APP_DB_PATH"]).execute("SELECT username FROM users")}
+    taken = {r[0] for r in AppDB().execute("SELECT username FROM users")}
     unpaid = [s for s in get_directory().all_students() if not s.fee_paid and s.student_id not in taken][:2]
     for s in unpaid:
         register(client, s.student_id, s.name, "student123")
     r = client.post("/api/admin/notifications/fee-reminder", headers=admin).json()
     assert r["sent"] == 2
     assert inbox(client, headers_for(client, unpaid[0].student_id))["items"][0]["kind"] == "fee_reminder"
-    paid = sqlite3.connect(os.environ["APP_DB_PATH"]).execute(
+    paid = AppDB().execute(
         "SELECT username FROM users WHERE role='student' AND username NOT IN (?,?) LIMIT 1", (unpaid[0].student_id, unpaid[1].student_id)).fetchone()[0]
     assert inbox(client, headers_for(client, paid))["unread"] == 0
     # after paying, no more reminders
@@ -66,7 +67,7 @@ def test_bus_arrival_alert_once_per_rider(client, admin, monkeypatch):
     import sqlite3, os
     poll, plan = plan_trip(client, admin)
     route = next(r for r in plan["routes"] if len(r["stops"]) >= 2)
-    db = sqlite3.connect(os.environ["APP_DB_PATH"])
+    db = AppDB()
     rider_first = db.execute("""SELECT a.username FROM assignments a JOIN votes v ON v.poll_id=a.poll_id AND v.username=a.username
         WHERE a.poll_id=? AND a.bus_id=? AND v.stop_id=? LIMIT 1""", (poll["id"], route["bus_id"], route["stops"][0]["id"])).fetchone()[0]
     rider_second = db.execute("""SELECT a.username FROM assignments a JOIN votes v ON v.poll_id=a.poll_id AND v.username=a.username
@@ -109,7 +110,7 @@ def test_web_push_sent_and_expired_subscription_removed(client, admin, monkeypat
             raise pywebpush.WebPushException("gone", response=Gone())
 
     monkeypatch.setattr(pywebpush, "webpush", fake_webpush)
-    sid = sqlite3.connect(os.environ["APP_DB_PATH"]).execute("SELECT username FROM users WHERE role='student' LIMIT 1").fetchone()[0]
+    sid = AppDB().execute("SELECT username FROM users WHERE role='student' LIMIT 1").fetchone()[0]
     h = headers_for(client, sid)
     keys = {"p256dh": "B" * 20, "auth": "A" * 16}
     client.post("/api/me/push/subscribe", headers=h, json={"endpoint": "https://push.example/ok", "keys": keys})
@@ -122,5 +123,44 @@ def test_web_push_sent_and_expired_subscription_removed(client, admin, monkeypat
     endpoints = {s[0] for s in sent}
     assert {"https://push.example/ok", "https://push.example/expired"} <= endpoints
     time.sleep(0.3)
-    left = {r[0] for r in sqlite3.connect(os.environ["APP_DB_PATH"]).execute("SELECT endpoint FROM push_subscriptions")}
+    left = {r[0] for r in AppDB().execute("SELECT endpoint FROM push_subscriptions")}
     assert left == {"https://push.example/ok"}
+
+
+def test_fcm_sends_to_android_devices_and_drops_dead_tokens(client, admin, monkeypatch):
+    import requests
+    from app import fcm
+
+    class FakeCreds:
+        valid, token = True, "access-token"
+
+    monkeypatch.setattr(fcm, "_load", lambda: (FakeCreds(), "smart-bus-test"))
+    calls = []
+
+    class Resp:
+        def __init__(self, code, body=None): self.status_code, self._b, self.text = code, body or {}, ""
+        def json(self): return self._b
+
+    def fake_post(url, json, timeout, headers):
+        calls.append((url, json, headers))
+        return Resp(404, {"error": {"status": "NOT_FOUND"}}) if json["message"]["token"].startswith("dead") else Resp(200)
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    assert client.get("/api/push/key").json()["fcm"] is True
+    sid = AppDB().execute("SELECT username FROM users WHERE role='student' LIMIT 1").fetchone()[0]
+    h = headers_for(client, sid)
+    client.post("/api/me/push/fcm-token", headers=h, json={"token": "live-token-" + "x" * 30})
+    client.post("/api/me/push/fcm-token", headers=h, json={"token": "dead-token-" + "x" * 30})
+    client.post("/api/admin/notifications", headers=admin, json={"title": "App push", "body": "Hello phones", "audience": "all"})
+    for _ in range(50):
+        if len([c for c in calls if c[1]["message"]["notification"]["title"] == "App push"]) >= 2:
+            break
+        time.sleep(0.1)
+    mine = [c for c in calls if c[1]["message"]["notification"]["title"] == "App push"]
+    assert len(mine) == 2
+    url, msg, hdrs = mine[0]
+    assert url.endswith("/projects/smart-bus-test/messages:send") and hdrs["Authorization"] == "Bearer access-token"
+    assert msg["message"]["notification"]["body"] == "Hello phones" and msg["message"]["android"]["priority"] == "high"
+    time.sleep(0.3)
+    left = {r[0] for r in AppDB().execute("SELECT token FROM fcm_tokens")}
+    assert left == {"live-token-" + "x" * 30}

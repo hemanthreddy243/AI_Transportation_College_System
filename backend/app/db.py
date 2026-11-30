@@ -109,6 +109,12 @@ CREATE TABLE IF NOT EXISTS push_subscriptions ( -- Web Push endpoints (browsers 
     auth TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fcm_tokens (         -- Android app devices (Firebase Cloud Messaging)
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS arrival_alerts (     -- "bus is ~20 min away" sent once per rider per trip
     poll_id INTEGER NOT NULL,
     username TEXT NOT NULL,
@@ -147,7 +153,14 @@ CREATE TABLE IF NOT EXISTS trip_savings (       -- what each published trip save
 """
 
 
-def connect() -> sqlite3.Connection:
+def using_postgres() -> bool:
+    return bool(config.DATABASE_URL)
+
+
+def connect():
+    if using_postgres():
+        from .pgdb import Connection
+        return Connection(config.DATABASE_URL)
     # FastAPI may close a request's connection on a different worker thread than it opened it.
     # Each connection is still used by one request only, so this is safe.
     conn = sqlite3.connect(config.APP_DB_PATH, check_same_thread=False)
@@ -172,13 +185,33 @@ MIGRATIONS = [  # (table, column, definition) added after the first release
 ]
 
 
+def _columns(c, table: str) -> set[str]:
+    if using_postgres():
+        from .pgdb import columns
+        return columns(c, table)
+    return {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
+
+
 def init_schema():
-    with connect() as c:
+    with session() as c:
         c.executescript(SCHEMA)
         for table, column, definition in MIGRATIONS:
-            cols = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
-            if column not in cols:
+            if column not in _columns(c, table):
+                if using_postgres():
+                    definition = definition.replace("REAL", "DOUBLE PRECISION")
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def reset_all():
+    """Delete all app data (seed --reset). SQLite: remove the files. Postgres: drop the tables."""
+    if using_postgres():
+        from .pgdb import drop_all
+        with session() as c:
+            drop_all(c)
+    else:
+        for p in (config.APP_DB_PATH, config.COLLEGE_DB_PATH):
+            if p.exists():
+                p.unlink()
 
 
 @contextmanager
