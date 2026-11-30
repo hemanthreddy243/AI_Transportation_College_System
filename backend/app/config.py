@@ -67,6 +67,11 @@ BUS_KM_PER_LITRE = float(os.getenv("BUS_KM_PER_LITRE", "4.0"))
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 AI_ENABLED = os.getenv("AI_ENABLED", "1") == "1"
 
+# Notifications: Web Push (VAPID) keys in backend/.env; alert riders this many minutes before their bus
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "https://smart-bus-48vw.onrender.com")
+ARRIVAL_ALERT_MIN = float(os.getenv("ARRIVAL_ALERT_MIN", "20"))
 APP_TIMEZONE = os.getenv("APP_TIMEZONE", "Asia/Kolkata")  # college local time (servers run on UTC)
 SEED_SCALE = os.getenv("SEED_SCALE", "demo")  # demo data created on first start
 

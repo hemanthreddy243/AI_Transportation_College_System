@@ -1,6 +1,6 @@
 // Smart Bus service worker: makes the app installable and opens fast on a weak connection.
 // Never caches /api (live data, payments). Pages: network first, falling back to the cached shell.
-const CACHE = "smartbus-v1";
+const CACHE = "smartbus-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/favicon.png"];
 
 self.addEventListener("install", (e) => {
@@ -12,6 +12,24 @@ self.addEventListener("activate", (e) => {
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
+});
+
+// Phone notifications (Web Push): fee reminders, announcements, "your bus is ~20 min away".
+self.addEventListener("push", (e) => {
+  let n = { title: "Smart Bus", body: "", url: "/" };
+  try { n = { ...n, ...e.data.json() }; } catch { /* plain text */ if (e.data) n.body = e.data.text(); }
+  e.waitUntil(self.registration.showNotification(n.title, {
+    body: n.body, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: n.tag, renotify: true, data: { url: n.url },
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || "/";
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => new URL(c.url).origin === location.origin);
+    return open ? open.focus() : clients.openWindow(url);
+  }));
 });
 
 self.addEventListener("fetch", (e) => {

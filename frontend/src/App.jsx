@@ -6,6 +6,7 @@ import Register from "./pages/Register.jsx";
 import StudentHome from "./pages/StudentHome.jsx";
 import AdminHome from "./pages/AdminHome.jsx";
 import DriverHome from "./pages/DriverHome.jsx";
+import Bell from "./components/Notifications.jsx";
 
 // Shows an "Install app" button when the browser offers to install the PWA (Android Chrome/Edge, desktop).
 function useInstallPrompt() {
@@ -51,6 +52,7 @@ export default function App() {
           {install && <button className="btn small" onClick={install}>📲 Install app</button>}
         {me && (
           <>
+            <Bell />
             <span className="muted hide-sm">{me.name} · {me.role}</span>
             <button className="btn ghost" onClick={logout}>Log out</button>
           </>

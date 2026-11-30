@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, fmtDate, fmtDateTime } from "../api.js";
 import RouteMap, { fmtMinutes, routeToLine, splitAt } from "../components/RouteMap.jsx";
 import { ageSeconds, clockIn, fmtDistance, fmtEta, useLive } from "../live.js";
 import FeeCard from "../components/FeeCard.jsx";
+import { enablePush, pushEnabled, pushSupported } from "../components/Notifications.jsx";
 
 function useInterval(fn, ms, deps = []) {
   useEffect(() => {
@@ -48,7 +49,6 @@ export default function StudentHome({ me }) {
   const [busy, setBusy] = useState(false);
   const [notify, setNotify] = useState(false);
   const [feePaid, setFeePaid] = useState(me.fee_paid);
-  const notified = useRef(false);
 
   const loadPoll = () => api("/polls/current").then(setPollData).catch((e) => setError(e.message));
   const loadBus = () => api("/me/bus").then((b) => {
@@ -63,22 +63,11 @@ export default function StudentHome({ me }) {
   const live = busId ? byBus[busId] || bus.live : null;
   const mine = live?.stops?.find((s) => s.id === me.stop?.id);
 
-  // "Notify me" when the bus is ~5 minutes from my stop
-  useEffect(() => {
-    if (!notify || notified.current || !mine || mine.status !== "upcoming" || mine.eta_min > 5) return;
-    notified.current = true;
-    try {
-      new Notification(`Bus ${bus.route.bus_number} is ~${Math.max(1, Math.round(mine.eta_min))} min away`, {
-        body: `Head to ${me.stop.name} now.`,
-      });
-    } catch { /* notifications unavailable */ }
-  }, [notify, mine?.eta_min]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  // The server sends "your bus is ~20 min away" (in-app + phone notification); this turns on phone delivery.
+  useEffect(() => { pushEnabled().then(setNotify); }, []);
   const enableNotify = async () => {
-    if (!("Notification" in window)) { setError("This browser doesn't support notifications."); return; }
-    const perm = await Notification.requestPermission();
-    if (perm === "granted") { notified.current = false; setNotify(true); }
-    else setError("Notifications were blocked. Allow them in your browser settings.");
+    try { await enablePush(); setNotify(true); }
+    catch (e) { setError(e.message); }
   };
 
   const vote = async (going) => {
@@ -176,8 +165,8 @@ export default function StudentHome({ me }) {
               {running && live.speed_kmh != null && `${Math.round(live.speed_kmh)} km/h · `}
               {running && live.location && `updated ${fmtAge(ageSeconds(live))}`}
             </span>
-            {!notify ? <button className="btn small" onClick={enableNotify}>🔔 Alert me 5 min before</button>
-              : <span>🔔 You'll get an alert 5 min before the bus arrives</span>}
+            {!notify && pushSupported() ? <button className="btn small" onClick={enableNotify}>🔔 Alert me on this phone</button>
+              : <span>🔔 You'll be alerted ~20 min before your bus arrives</span>}
           </div>
         </section>
       )}

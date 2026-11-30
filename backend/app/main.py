@@ -21,6 +21,7 @@ from .college_db import get_directory
 from .db import get_db, session
 from .hub import hub
 from . import clock
+from . import notifications
 from . import tracking
 from .planner import BusSpec, StopDemand, plan_routes
 from .roads import road_route
@@ -34,6 +35,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="Smart College Bus Planner", lifespan=lifespan)
 app.include_router(billing.router)
+app.include_router(notifications.router)
 app.add_middleware(
     CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"]
 )
@@ -289,8 +291,10 @@ async def driver_location(body: LocationIn, user=Depends(require_role("driver"))
         return {"ignored": True, "reason": f"GPS accuracy {round(body.accuracy_m)} m is too poor"}
     live = tracking.record_fix(db, user["bus_id"], body.lat, body.lng, now_iso(), body.heading, body.accuracy_m,
                                 body.sim_speedup)
+    alerts = notifications.arrival_alerts(db, user["bus_id"], live)  # "your bus is ~20 min away"
     db.commit()
     await hub.publish(user["bus_id"], live)
+    await notifications.deliver(alerts)
     return live
 
 
@@ -541,6 +545,24 @@ async def ws_bus(ws: WebSocket, bus_id: int, token: str | None = None):
             return
         snapshot = [tracking.live_status(db, bus_id, now_iso())]
     await _serve_ws(ws, bus_id, snapshot)
+
+
+@app.websocket("/api/ws/me")
+async def ws_me(ws: WebSocket, token: str | None = None):
+    """Personal channel: live notifications for the logged-in user."""
+    user = _ws_user(token)
+    if user is None:
+        await ws.close(code=4403)
+        return
+    await ws.accept()
+    hub.join_user(ws, user["username"])
+    try:
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        hub.leave_user(ws, user["username"])
 
 
 @app.websocket("/api/ws/fleet")

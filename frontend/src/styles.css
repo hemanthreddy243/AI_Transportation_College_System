@@ -204,3 +204,20 @@ tr.dim td { opacity: 0.5; }
   .receipt, .receipt * { visibility: visible; }
   .receipt { position: absolute; left: 0; top: 0; width: 100%; border: none; }
 }
+
+/* ---- notifications ---- */
+.bell { position: relative; font-size: 1.15rem; padding: 6px 10px; }
+.bell-count { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  background: var(--bad); color: #fff; font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.notif-panel { position: fixed; top: 60px; right: 12px; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
+  z-index: 1500; box-shadow: 0 10px 30px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 8px; }
+.notif-list { list-style: none; margin: 0; padding: 0; }
+.notif-list li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; padding: 10px 4px; border-bottom: 1px solid var(--border); }
+.notif-list li.unread { background: var(--info-bg); border-radius: 8px; }
+.notif-icon { font-size: 1.3rem; }
+.notif-title { font-weight: 700; }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px));
+  display: grid; grid-template-columns: 32px 1fr; gap: 10px; z-index: 2100; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  border-left: 5px solid var(--primary); animation: slidein .3s ease; }
+@keyframes slidein { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+textarea { font: inherit; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical; }

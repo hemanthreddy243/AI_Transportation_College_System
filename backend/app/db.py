@@ -79,6 +79,42 @@ CREATE TABLE IF NOT EXISTS bus_positions (     -- GPS history, for audits and re
     progress_m REAL
 );
 CREATE INDEX IF NOT EXISTS idx_bus_positions ON bus_positions (bus_id, ts);
+CREATE TABLE IF NOT EXISTS notifications (     -- per-user inbox
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    kind TEXT NOT NULL,                         -- fee_reminder | announcement | bus_arrival
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    url TEXT,
+    broadcast_id INTEGER,
+    created_at TEXT NOT NULL,
+    read_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (username, id);
+CREATE TABLE IF NOT EXISTS broadcasts (         -- admin sends (history)
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    audience TEXT NOT NULL,
+    sent_count INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    created_by TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS push_subscriptions ( -- Web Push endpoints (browsers / PWA)
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS arrival_alerts (     -- "bus is ~20 min away" sent once per rider per trip
+    poll_id INTEGER NOT NULL,
+    username TEXT NOT NULL,
+    sent_at TEXT NOT NULL,
+    PRIMARY KEY (poll_id, username)
+);
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL

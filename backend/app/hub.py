@@ -15,6 +15,20 @@ class Hub:
     def __init__(self):
         self.by_bus: dict[int, set[WebSocket]] = defaultdict(set)
         self.fleet: set[WebSocket] = set()
+        self.by_user: dict[str, set[WebSocket]] = defaultdict(set)
+
+    def join_user(self, ws: WebSocket, username: str):
+        self.by_user[username].add(ws)
+
+    def leave_user(self, ws: WebSocket, username: str):
+        self.by_user[username].discard(ws)
+
+    async def notify_user(self, username: str, message: dict):
+        targets = list(self.by_user.get(username, ()))
+        results = await asyncio.gather(*(ws.send_json(message) for ws in targets), return_exceptions=True)
+        for ws, res in zip(targets, results):
+            if isinstance(res, Exception):
+                self.leave_user(ws, username)
 
     def join(self, ws: WebSocket, bus_id: int | None):
         (self.fleet if bus_id is None else self.by_bus[bus_id]).add(ws)

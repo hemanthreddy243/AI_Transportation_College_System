@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, fmtDate, fmtDateTime, timeAgo } from "../api.js";
 import Markdown from "../components/Markdown.jsx";
 import { PaymentsTab, SavingsTab } from "./AdminMoney.jsx";
+import NotifyTab from "./AdminNotify.jsx";
 import RouteMap, { ROUTE_COLORS, fmtMinutes, routeToLine } from "../components/RouteMap.jsx";
 import { ageSeconds, fmtEta, useLive } from "../live.js";
 
@@ -131,7 +132,7 @@ export default function AdminHome() {
   const fleetStates = plan ? plan.routes.map((r) => fleetLive[r.bus_id]) : [];
   const countState = (f) => fleetStates.filter(f).length;
 
-  const TABS = [["trips", "🗺 Trips"], ["savings", "💰 Savings"], ["payments", "🧾 Payments"], ["fleet", "🚌 Fleet"]];
+  const TABS = [["trips", "🗺 Trips"], ["savings", "💰 Savings"], ["payments", "🧾 Payments"], ["notify", "📣 Notify"], ["fleet", "🚌 Fleet"]];
   return (
     <div className="stack">
       <nav className="tabs">
@@ -141,6 +142,7 @@ export default function AdminHome() {
       </nav>
       {tab === "savings" && <SavingsTab />}
       {tab === "payments" && <PaymentsTab />}
+      {tab === "notify" && <NotifyTab plan={plan} />}
       {tab === "fleet" && <Buses buses={buses} reload={loadBuses} />}
       {tab === "trips" && (<>
       <section className="card">
