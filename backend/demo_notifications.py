@@ -77,7 +77,7 @@ def main():
         login(unpaid, unpaid_sid, "student123")
         login(rider, rider_sid, "student123")
         rider.locator(".bell").click()
-        btn = rider.get_by_role("button", name="🔔 Get notifications on this phone")
+        btn = rider.get_by_role("button", name="Get notifications on this phone")
         if btn.count():
             btn.click(); time.sleep(4)
             note = rider.locator(".notif-panel .small.muted").first.inner_text() if rider.locator(".notif-panel .small.muted").count() else ""
@@ -87,7 +87,7 @@ def main():
 
         log("3. Admin sends the fee reminder")
         admin.bring_to_front()
-        admin.get_by_role("button", name="📣 Notify").click()
+        admin.get_by_role("button", name="Notify").click()
         admin.get_by_role("button", name="Send fee reminder").click()
         admin.get_by_text("Fee reminder sent to").wait_for()
         unpaid.bring_to_front()

@@ -110,7 +110,7 @@ def run_setup(admin, student):
         shot(student, "02_student_register")
         student.get_by_role("button", name="Register").click()
         student.get_by_role("button", name="Log out").wait_for()
-        student.get_by_role("button", name="✅ Yes, I'm coming").click()
+        student.get_by_role("button", name="Yes, I'm coming").click()
         student.get_by_text("Your answer:").wait_for()
         shot(student, "03_student_voted_yes")
 

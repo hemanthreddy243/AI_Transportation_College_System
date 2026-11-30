@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CheckCircle2, CreditCard, Landmark, Smartphone } from "lucide-react";
 import { api, fmtDateTime } from "../api.js";
 
 export const rupees = (n) => `₹${Math.round(n ?? 0).toLocaleString("en-IN")}`;
@@ -16,9 +17,9 @@ function loadRazorpay() {
 }
 
 const METHODS = [
-  { id: "upi", label: "UPI", icon: "📱" },
-  { id: "card", label: "Card", icon: "💳" },
-  { id: "netbanking", label: "Net banking", icon: "🏦" },
+  { id: "upi", label: "UPI", icon: Smartphone },
+  { id: "card", label: "Card", icon: CreditCard },
+  { id: "netbanking", label: "Net banking", icon: Landmark },
 ];
 
 function Receipt({ r, me, year, testMode }) {
@@ -138,7 +139,7 @@ export default function FeeCard({ me, onPaid }) {
                 <div className="method-grid">
                   {METHODS.map((m) => (
                     <button key={m.id} className={`method ${method === m.id ? "selected" : ""}`} onClick={() => setMethod(m.id)}>
-                      <span className="method-icon">{m.icon}</span>{m.label}
+                      <span className="method-icon"><m.icon size={22} /></span>{m.label}
                     </button>
                   ))}
                 </div>
@@ -151,7 +152,7 @@ export default function FeeCard({ me, onPaid }) {
             {stage === "processing" && <div className="center-pad"><div className="spinner" /><p>Processing payment…</p></div>}
             {stage === "done" && fee.receipt && (
               <>
-                <h3>✅ Payment successful</h3>
+                <h3 className="row" style={{ color: "var(--ok)" }}><CheckCircle2 size={20} /> Payment successful</h3>
                 <Receipt r={fee.receipt} me={me} year={fee.academic_year} testMode={fee.test_mode} />
                 <div className="row between">
                   <button className="btn" onClick={() => window.print()}>Print receipt</button>

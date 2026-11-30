@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, auth } from "../api.js";
+import AuthLayout from "../components/AuthLayout.jsx";
+import { LogIn } from "lucide-react";
 
 export default function Login({ onLoggedIn }) {
   const [username, setUsername] = useState("");
@@ -19,9 +21,9 @@ export default function Login({ onLoggedIn }) {
   };
 
   return (
-    <div className="auth-card card">
-      <h1>Log in</h1>
-      <p className="muted">Students use their college Student ID.</p>
+    <AuthLayout>
+      <h1>Welcome back</h1>
+      <p className="muted">Log in with your college Student ID, or your staff username.</p>
       <form onSubmit={submit} className="form">
         <label>Student ID / Username
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
@@ -30,14 +32,14 @@ export default function Login({ onLoggedIn }) {
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
         {error && <div className="alert error">{error}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
+        <button className="btn primary lg block" disabled={busy}><LogIn size={17} /> {busy ? "Logging in…" : "Log in"}</button>
       </form>
       <p className="muted small">New student? <Link to="/register">Register with your Student ID</Link></p>
-      <p className="small muted"><a href="/privacy.html">Privacy policy</a></p>
-      <details className="small muted">
+      <details className="demo-box">
         <summary>Demo accounts</summary>
-        admin / admin123 · driver1 … driver10 / driver123 · pre-registered students / student123
+        <div style={{ marginTop: 6 }}>admin / admin123 · driver1 … driver10 / driver123 · pre-registered students / student123</div>
       </details>
-    </div>
+      <p className="small muted" style={{ marginTop: 18 }}><a href="/privacy.html">Privacy policy</a></p>
+    </AuthLayout>
   );
 }

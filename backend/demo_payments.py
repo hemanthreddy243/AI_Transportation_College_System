@@ -74,14 +74,14 @@ def main():
 
         log("1. Admin logs in and opens Savings")
         login(admin, "admin", "admin123")
-        admin.get_by_role("button", name="💰 Savings").click()
+        admin.get_by_role("button", name="Savings").click()
         admin.get_by_text("diesel cost saved").wait_for()
         time.sleep(PAUSE)
         tiles = admin.locator(".tile").all_inner_texts()[:4]
         log("   savings: " + " | ".join(t.replace("\n", " ") for t in tiles))
         shot(admin, "p1_admin_savings")
 
-        admin.get_by_role("button", name="🧾 Payments").click()
+        admin.get_by_role("button", name="Payments").click()
         admin.get_by_text("Recent online payments").wait_for()
         time.sleep(PAUSE)
         before = admin.locator(".tile").first.inner_text().replace("\n", " ")
@@ -89,7 +89,7 @@ def main():
         shot(admin, "p2_admin_payments_before")
 
         log("   opening tomorrow's voting window so students can book seats")
-        admin.get_by_role("button", name="🗺 Trips").click()
+        admin.get_by_role("button", name="Trips").click()
         now = datetime.now()
         admin.get_by_role("button", name="+ New voting window").click()
         admin.get_by_label("Trip date").fill((now + timedelta(days=1)).strftime("%Y-%m-%d"))
@@ -114,7 +114,7 @@ def main():
         shot(student, "p3_student_fee_pending")
 
         log("3. Student tries to book a seat -> blocked until fee is paid")
-        student.get_by_role("button", name="✅ Yes, I'm coming").click()
+        student.get_by_role("button", name="Yes, I'm coming").click()
         msg = student.locator(".alert.error").first
         msg.wait_for()
         msg.scroll_into_view_if_needed()
@@ -136,7 +136,7 @@ def main():
         student.get_by_role("button", name="Done").click()
 
         log("5. Student books a seat - now allowed")
-        student.get_by_role("button", name="✅ Yes, I'm coming").click()
+        student.get_by_role("button", name="Yes, I'm coming").click()
         student.get_by_text("Your answer:").wait_for()
         log(f"   fee badge: {student.locator('.profile .badge').inner_text()}")
         time.sleep(PAUSE)
@@ -145,7 +145,7 @@ def main():
         log("6. Admin sees the payment")
         admin.bring_to_front()
         admin.reload()
-        admin.get_by_role("button", name="🧾 Payments").click()
+        admin.get_by_role("button", name="Payments").click()
         admin.get_by_text("Recent online payments").wait_for()
         time.sleep(PAUSE)
         after = admin.locator(".tile").first.inner_text().replace("\n", " ")
@@ -155,7 +155,7 @@ def main():
         shot(admin, "p7_admin_payments_after")
 
         log("7. Other students vote, voting closes, routes are planned (savings recorded)")
-        admin.get_by_role("button", name="🗺 Trips").click()
+        admin.get_by_role("button", name="Trips").click()
         admin.get_by_role("button", name="Simulate student votes (demo)").click()
         time.sleep(2)
         admin.get_by_role("button", name="Close voting now").click()
@@ -166,14 +166,14 @@ def main():
         log("   plan: " + " | ".join(t.replace("\n", " ") for t in admin.locator(".tile").all_inner_texts()[4:8]))
         shot(admin, "p8_admin_new_plan")
 
-        admin.get_by_role("button", name="💰 Savings").click()
+        admin.get_by_role("button", name="Savings").click()
         admin.get_by_text("diesel cost saved").wait_for()
         time.sleep(PAUSE)
         trips_card = admin.locator("section.card").filter(has=admin.get_by_role("heading", name="Trips", exact=True))
         newest = trips_card.locator("tbody tr").first.inner_text().replace("\t", " | ")
         log(f"   today's trip added to savings: {newest}")
         shot(admin, "p9_admin_savings_after")
-        admin.get_by_role("button", name="🗺 Trips").click()
+        admin.get_by_role("button", name="Trips").click()
         log("done - windows left open")
 
 

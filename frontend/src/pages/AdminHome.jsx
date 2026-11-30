@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
+import { BusFront, Megaphone, PiggyBank, Receipt, Route } from "lucide-react";
 import { api, fmtDate, fmtDateTime, timeAgo } from "../api.js";
 import Markdown from "../components/Markdown.jsx";
 import { PaymentsTab, SavingsTab } from "./AdminMoney.jsx";
@@ -132,14 +134,28 @@ export default function AdminHome() {
   const fleetStates = plan ? plan.routes.map((r) => fleetLive[r.bus_id]) : [];
   const countState = (f) => fleetStates.filter(f).length;
 
-  const TABS = [["trips", "🗺 Trips"], ["savings", "💰 Savings"], ["payments", "🧾 Payments"], ["notify", "📣 Notify"], ["fleet", "🚌 Fleet"]];
+  const TABS = [
+    ["trips", "Trips", Route, "Voting, route planning and live buses"],
+    ["savings", "Savings", PiggyBank, "Diesel and money saved, and the platform fee"],
+    ["payments", "Payments", Receipt, "Transport-fee collection"],
+    ["notify", "Notify", Megaphone, "Fee reminders and announcements"],
+    ["fleet", "Fleet", BusFront, "Buses, seats and drivers"],
+  ];
+  const current = TABS.find(([id]) => id === tab) || TABS[0];
   return (
-    <div className="stack">
-      <nav className="tabs">
-        {TABS.map(([id, label]) => (
-          <button key={id} className={`tab ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>{label}</button>
+    <div className="admin-layout">
+      <nav className="tabs" aria-label="Admin sections">
+        <div className="nav-title">Transport office</div>
+        {TABS.map(([id, label, Icon]) => (
+          <button key={id} className={`tab ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
+            <Icon size={17} /> {label}
+          </button>
         ))}
       </nav>
+      <div className="admin-main">
+      <header className="page-head">
+        <div><div className="eyebrow">Admin</div><h1>{current[1]}</h1><p>{current[3]}</p></div>
+      </header>
       {tab === "savings" && <SavingsTab />}
       {tab === "payments" && <PaymentsTab />}
       {tab === "notify" && <NotifyTab plan={plan} />}
@@ -220,7 +236,7 @@ export default function AdminHome() {
               <div className="tile"><div className="tile-v">~{plan.est_saving_litres} L</div><div className="tile-l">diesel saved (est.)</div></div>
             </div>
             <div className="row wrap small" style={{ margin: "4px 0 8px" }}>
-              <span className={`conn ${connected ? "on" : ""}`}>{connected ? "● live tracking" : "○ connecting…"}</span>
+              <span className={`conn ${connected ? "on" : ""}`}>{connected ? "Live tracking" : "Connecting…"}</span>
               <span className="badge">{countState((l) => l?.state === "live")} on the road</span>
               <span className="badge ok">{countState((l) => l?.state === "arrived")} arrived</span>
               <span className="badge warn">{countState((l) => l?.off_route || l?.state === "stale")} need attention</span>
@@ -246,20 +262,21 @@ export default function AdminHome() {
                     <div className="row between"><strong>{r.bus_number}</strong><span className={`badge ${pct > 90 ? "warn" : "ok"}`}>{r.load}/{r.capacity} · {pct}%</span></div>
                     <div className="small">{r.stops.map((s) => `${s.name} (${s.pickup})`).join(" → ")} → Campus</div>
                     <div className="muted small">{r.km} km road{r.minutes != null && ` · ${fmtMinutes(r.minutes)}`}</div>
-                    {(() => { const ll = liveLine(fleetLive[r.bus_id]); return <div className={`live-mini ${ll.cls}`}>🚌 {ll.text}</div>; })()}
+                    {(() => { const ll = liveLine(fleetLive[r.bus_id]); return <div className={`live-mini ${ll.cls}`}>{ll.text}</div>; })()}
                   </div>
                 );
               })}
             </div>
           </section>
           <section className="card ai">
-            <h3>🤖 AI briefing</h3>
+            <h3 className="row"><Sparkles size={18} /> AI briefing</h3>
             <Markdown text={plan.ai_summary || ""} />
           </section>
         </>
       )}
 
       </>)}
+      </div>
     </div>
   );
 }

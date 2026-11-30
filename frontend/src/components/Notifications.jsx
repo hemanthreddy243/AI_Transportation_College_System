@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { Bell as BellIcon, BellRing, BusFront, CreditCard, Megaphone } from "lucide-react";
 import { api, auth, fmtDateTime } from "../api.js";
 
-const ICON = { fee_reminder: "💳", announcement: "📣", bus_arrival: "🚌" };
+const ICONS = { fee_reminder: CreditCard, announcement: Megaphone, bus_arrival: BusFront };
+const KindIcon = ({ kind }) => { const I = ICONS[kind] || BellIcon; return <I size={16} />; };
 
 function urlBase64ToUint8Array(base64) {
   const pad = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -83,7 +85,7 @@ export default function Bell() {
     <>
       <button className="btn ghost bell" aria-label={`Notifications (${data.unread} unread)`}
         onClick={() => { setOpen(!open); if (!open && data.unread) markAll(); }}>
-        🔔{data.unread > 0 && <span className="bell-count">{data.unread > 9 ? "9+" : data.unread}</span>}
+        <BellIcon size={18} />{data.unread > 0 && <span className="bell-count">{data.unread > 9 ? "9+" : data.unread}</span>}
       </button>
       {open && (
         <div className="notif-panel card" role="dialog" aria-label="Notifications">
@@ -92,7 +94,7 @@ export default function Bell() {
           {!push && pushSupported() && (
             <div className="alert info small">
               Get alerts like "your bus is 20 min away" even when the app is closed.
-              <div><button className="btn small primary" style={{ marginTop: 6 }} onClick={turnOnPush}>🔔 Get notifications on this phone</button></div>
+              <div><button className="btn small primary" style={{ marginTop: 6 }} onClick={turnOnPush}><BellRing size={15} /> Get notifications on this phone</button></div>
             </div>
           )}
           {msg && <div className="small muted">{msg}</div>}
@@ -100,7 +102,7 @@ export default function Bell() {
             <ul className="notif-list">
               {data.items.map((n) => (
                 <li key={n.id} className={n.read_at ? "" : "unread"}>
-                  <span className="notif-icon">{ICON[n.kind] || "🔔"}</span>
+                  <span className="notif-icon"><KindIcon kind={n.kind} /></span>
                   <div><div className="notif-title">{n.title}</div><div className="small">{n.body}</div>
                     <div className="muted small">{fmtDateTime(n.created_at)}</div></div>
                 </li>
@@ -111,7 +113,7 @@ export default function Bell() {
       )}
       {toast && (
         <div className="toast card" role="status" onClick={() => { setToast(null); setOpen(true); }}>
-          <span className="notif-icon">{ICON[toast.kind] || "🔔"}</span>
+          <span className="notif-icon"><KindIcon kind={toast.kind} /></span>
           <div><div className="notif-title">{toast.title}</div><div className="small">{toast.body}</div></div>
         </div>
       )}

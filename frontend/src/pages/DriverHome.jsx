@@ -105,7 +105,7 @@ export default function DriverHome({ me }) {
                     {next && next.status === "at_stop" ? `Boarding ${route.stops.find((s) => s.id === next.id)?.pickup ?? ""} students`
                       : next ? `${fmtDistance(next.distance_m)} · ${fmtEta(next.eta_min)}` : ""}
                     {live.state !== "arrived" && ` · campus in ${fmtEta(live.campus_eta_min)}`}
-                    {live.off_route && " · ⚠ off planned route"}
+                    {live.off_route && " · off the planned route"}
                   </div>
                 </div>
               </div>

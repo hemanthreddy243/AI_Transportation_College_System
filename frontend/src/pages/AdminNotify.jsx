@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CreditCard, Megaphone } from "lucide-react";
 import { api, fmtDateTime } from "../api.js";
 
 export default function NotifyTab({ plan }) {
@@ -40,12 +41,12 @@ export default function NotifyTab({ plan }) {
           </div>
         )}
         <p className="small muted">
-          🚌 Riders are alerted automatically when their bus is about {stats?.arrival_alert_min ?? 20} minutes from their stop, once per trip.
+          Riders are alerted automatically when their bus is about {stats?.arrival_alert_min ?? 20} minutes from their stop, once per trip.
         </p>
       </section>
 
       <section className="card">
-        <h3>💳 Fee reminder</h3>
+        <h3 className="row"><CreditCard size={18} /> Fee reminder</h3>
         <p className="small">
           Sends a reminder with the fee amount to the <strong>{stats?.unpaid_registered ?? "…"}</strong> registered students whose fee is pending.
           {stats?.unpaid_unregistered > 0 && <span className="muted"> ({stats.unpaid_unregistered} more haven't registered in the app yet, so they can't be reached here.)</span>}
@@ -56,7 +57,7 @@ export default function NotifyTab({ plan }) {
       </section>
 
       <section className="card">
-        <h3>📣 Announcement</h3>
+        <h3 className="row"><Megaphone size={18} /> Announcement</h3>
         <form className="form" onSubmit={send}>
           <label>Send to
             <select value={f.audience} onChange={set("audience")}>

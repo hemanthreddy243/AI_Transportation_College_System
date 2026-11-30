@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BellRing, CheckCircle2, XCircle } from "lucide-react";
 import { api, fmtDate, fmtDateTime } from "../api.js";
 import RouteMap, { fmtMinutes, routeToLine, splitAt } from "../components/RouteMap.jsx";
 import { ageSeconds, clockIn, fmtDistance, fmtEta, useLive } from "../live.js";
@@ -108,7 +109,7 @@ export default function StudentHome({ me }) {
         <section className="card">
           <div className="row between wrap">
             <h3>Where is my bus?</h3>
-            <span className={`conn ${connected ? "on" : ""}`}>{connected ? "● live" : "○ connecting…"}</span>
+            <span className={`conn ${connected ? "on" : ""}`}>{connected ? "Live" : "Connecting…"}</span>
           </div>
           <div className={`live-banner tone-${head.tone}`}>
             <div className="bus-number">{bus.route.bus_number}</div>
@@ -165,8 +166,8 @@ export default function StudentHome({ me }) {
               {running && live.speed_kmh != null && `${Math.round(live.speed_kmh)} km/h · `}
               {running && live.location && `updated ${fmtAge(ageSeconds(live))}`}
             </span>
-            {!notify && pushSupported() ? <button className="btn small" onClick={enableNotify}>🔔 Alert me on this phone</button>
-              : <span>🔔 You'll be alerted ~20 min before your bus arrives</span>}
+            {!notify && pushSupported() ? <button className="btn small" onClick={enableNotify}><BellRing size={15} /> Alert me on this phone</button>
+              : <span className="row"><BellRing size={15} /> You'll be alerted ~20 min before your bus arrives</span>}
           </div>
         </section>
       )}
@@ -185,10 +186,10 @@ export default function StudentHome({ me }) {
             {poll.status === "open" ? (
               <div className="vote-row">
                 <button className={`btn vote yes ${myVote?.going === 1 ? "selected" : ""}`} disabled={busy} onClick={() => vote(true)}>
-                  ✅ Yes, I'm coming
+                  <CheckCircle2 size={18} /> Yes, I'm coming
                 </button>
                 <button className={`btn vote no ${myVote?.going === 0 ? "selected" : ""}`} disabled={busy} onClick={() => vote(false)}>
-                  ❌ Not tomorrow
+                  <XCircle size={18} /> Not tomorrow
                 </button>
               </div>
             ) : poll.status === "scheduled" ? (

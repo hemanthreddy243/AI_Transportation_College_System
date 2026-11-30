@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, auth } from "../api.js";
+import AuthLayout from "../components/AuthLayout.jsx";
+import { UserPlus } from "lucide-react";
 
 export default function Register({ onLoggedIn }) {
   const [form, setForm] = useState({ student_id: "", name: "", password: "", confirm: "" });
@@ -24,8 +26,8 @@ export default function Register({ onLoggedIn }) {
   };
 
   return (
-    <div className="auth-card card">
-      <h1>Student registration</h1>
+    <AuthLayout>
+      <h1>Create your account</h1>
       <p className="muted">
         We verify your Student ID, name and transport fee status against college records.
         Your bus stop comes from your college record.
@@ -44,9 +46,9 @@ export default function Register({ onLoggedIn }) {
           <input type="password" minLength={6} value={form.confirm} onChange={set("confirm")} required />
         </label>
         {error && <div className="alert error">{error}</div>}
-        <button className="btn primary" disabled={busy}>{busy ? "Verifying…" : "Register"}</button>
+        <button className="btn primary lg block" disabled={busy}><UserPlus size={17} /> {busy ? "Verifying…" : "Register"}</button>
       </form>
       <p className="muted small">Already registered? <Link to="/login">Log in</Link></p>
-    </div>
+    </AuthLayout>
   );
 }
