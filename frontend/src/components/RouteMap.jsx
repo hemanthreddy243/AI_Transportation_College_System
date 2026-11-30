@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 
-export const ROUTE_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#7c3aed", "#ca8a04"];
+export const ROUTE_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#7c3aed", "#ca8a04", "#92400e", "#115e59", "#1e3a8a", "#a21caf"];
 
 const busIcon = (label, color = "#111827", faded = false) =>
   L.divIcon({
@@ -29,12 +29,87 @@ function FitBounds({ points }) {
   return null;
 }
 
+// ---- side-by-side lanes for routes that share a road (metro-map style) ----
+const LANE_GAP_PX = 5;
+const vkey = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+
+// For every segment of every route: how many routes use that same stretch of road, and this route's slot among them.
+function laneSlots(routes) {
+  const segKey = (a, b) => { const ka = vkey(a), kb = vkey(b); return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`; };
+  const users = new Map();
+  routes.forEach((r, i) => {
+    for (let j = 0; j < r.points.length - 1; j++) {
+      const k = segKey(r.points[j], r.points[j + 1]);
+      if (!users.has(k)) users.set(k, new Set());
+      users.get(k).add(i);
+    }
+  });
+  return routes.map((r, i) => {
+    const slots = [];
+    for (let j = 0; j < r.points.length - 1; j++) {
+      const u = [...users.get(segKey(r.points[j], r.points[j + 1]))].sort((a, b) => a - b);
+      slots.push(u.indexOf(i) - (u.length - 1) / 2); // 0 when the road isn't shared
+    }
+    return slots;
+  });
+}
+
+// Shift each segment sideways by its slot, in screen pixels at the current zoom. The normal is
+// direction-independent, so two buses driving the same road in opposite directions still get separate lanes.
+function offsetLine(map, zoom, points, slots) {
+  if (points.length < 2 || slots.every((s) => s === 0)) return points;
+  const px = points.map((p) => map.project(p, zoom));
+  const shifts = slots.map((slot, j) => {
+    const a = px[j], b = px[j + 1];
+    let dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (!slot || len === 0) return null;
+    dx /= len; dy /= len;
+    if (dx < 0 || (dx === 0 && dy < 0)) { dx = -dx; dy = -dy; }
+    return [-dy * slot * LANE_GAP_PX, dx * slot * LANE_GAP_PX];
+  });
+  return px.map((p, j) => {
+    // a vertex moves by the average shift of the segments touching it (an unshifted segment counts as zero)
+    const around = j === 0 ? [shifts[0]] : j === shifts.length ? [shifts[j - 1]] : [shifts[j - 1], shifts[j]];
+    if (!around.some(Boolean)) return points[j];
+    const sx = around.reduce((t, s) => t + (s ? s[0] : 0), 0) / around.length;
+    const sy = around.reduce((t, s) => t + (s ? s[1] : 0), 0) / around.length;
+    const ll = map.unproject(L.point(p.x + sx, p.y + sy), zoom);
+    return [ll.lat, ll.lng];
+  });
+}
+
+function RouteLines({ routes, lanes }) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  const slots = useMemo(() => (lanes ? laneSlots(routes) : null), [routes, lanes]);
+  const lines = useMemo(
+    () => routes.map((r, i) => (slots && !r.bold ? offsetLine(map, zoom, r.points, slots[i]) : r.points)),
+    [routes, slots, zoom, map],
+  );
+  // faded routes underneath, the highlighted one on top
+  const order = routes.map((r, i) => i).sort((a, b) => (routes[a].bold ? 1 : 0) - (routes[b].bold ? 1 : 0));
+  return order.map((i) => {
+    const r = routes[i];
+    return (
+      <Polyline key={`${i}-${r.bold ? "b" : r.faded ? "f" : "n"}`} positions={lines[i]}
+        pathOptions={{ color: r.color, weight: r.bold ? 7 : r.weight || (lanes ? 4 : 5),
+                       opacity: r.faded ? 0.18 : r.opacity ?? 0.85, dashArray: r.dash, lineJoin: "round" }}
+        eventHandlers={r.onClick ? { click: r.onClick } : undefined}>
+        {r.label && <Tooltip sticky>{r.label}</Tooltip>}
+      </Polyline>
+    );
+  });
+}
+
 /**
- * stops:  [{id,name,lat,lng, label?, highlight?}]
- * routes: [{color, points:[[lat,lng],...], label}]
+ * stops:  [{id,name,lat,lng, label?, highlight?, faded?}]
+ * routes: [{color, points:[[lat,lng],...], label, bold?, faded?, onClick?}]
+ * lanes:  draw routes that share a road side by side so every colour stays visible
  * buses:  [{id, lat, lng, label, color}]
  */
-export default function RouteMap({ stops = [], routes = [], buses = [], campus, height = 380, fit }) {
+export default function RouteMap({ stops = [], routes = [], buses = [], campus, height = 380, fit, lanes = false }) {
   // `fit`: fixed points to frame, so live updates don't keep re-zooming the map
   const fitPoints = fit || [
     ...stops.map((s) => [s.lat, s.lng]),
@@ -51,18 +126,14 @@ export default function RouteMap({ stops = [], routes = [], buses = [], campus, 
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <FitBounds points={fitPoints} />
-        {routes.map((r, i) => (
-          <Polyline key={i} positions={r.points}
-            pathOptions={{ color: r.color, weight: r.weight || 5, opacity: r.opacity ?? 0.8, dashArray: r.dash }}>
-            {r.label && <Tooltip sticky>{r.label}</Tooltip>}
-          </Polyline>
-        ))}
+        <RouteLines routes={routes} lanes={lanes} />
         {stops.map((s) => (
           <CircleMarker
             key={s.id}
             center={[s.lat, s.lng]}
             radius={s.highlight ? 10 : 7}
-            pathOptions={{ color: s.color || "#374151", fillColor: s.highlight ? "#facc15" : "#fff", fillOpacity: 1, weight: 3 }}
+            pathOptions={{ color: s.color || "#374151", fillColor: s.highlight ? "#facc15" : "#fff",
+                           fillOpacity: s.faded ? 0.3 : 1, opacity: s.faded ? 0.3 : 1, weight: 3 }}
           >
             <Tooltip direction="top" offset={[0, -6]} permanent={Boolean(s.highlight)}>
               {s.name}{s.label ? ` · ${s.label}` : ""}

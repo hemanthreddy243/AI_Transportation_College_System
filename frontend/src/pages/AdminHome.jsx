@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { BusFront, Megaphone, PiggyBank, Receipt, Route } from "lucide-react";
 import { api, fmtDate, fmtDateTime, timeAgo } from "../api.js";
@@ -95,6 +95,7 @@ export default function AdminHome() {
   const [showNew, setShowNew] = useState(false);
   const [tab, setTab] = useState("trips");
   const { byBus: fleetLive, connected } = useLive("/ws/fleet");
+  const [focusBus, setFocusBus] = useState(null); // bus highlighted on the map (null = all)
 
   const loadPolls = async () => {
     const p = await api("/admin/polls");
@@ -131,6 +132,21 @@ export default function AdminHome() {
                            color: ROUTE_COLORS[i % ROUTE_COLORS.length], faded: l.state === "stale" } : null;
       }).filter(Boolean)
     : [];
+  const colorOf = (i) => ROUTE_COLORS[i % ROUTE_COLORS.length];
+  const toggleFocus = (busId) => setFocusBus((cur) => (cur === busId ? null : busId));
+  const focused = plan?.routes.some((r) => r.bus_id === focusBus) ? focusBus : null;
+  const mapRoutes = useMemo(() => (plan ? plan.routes.map((r, i) => ({
+    color: colorOf(i), points: routeToLine(r, plan.campus), label: `${r.bus_number}: ${r.load}/${r.capacity}`,
+    bold: focused === r.bus_id, faded: focused != null && focused !== r.bus_id, onClick: () => toggleFocus(r.bus_id),
+  })) : []), [plan, focused]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mapStops = useMemo(() => (plan ? plan.routes.flatMap((r, i) => r.stops.map((s) => ({
+    ...s, id: `${r.bus_id}-${s.id}`, label: `${s.pickup} → ${r.bus_number}`, color: colorOf(i),
+    faded: focused != null && focused !== r.bus_id,
+  }))) : []), [plan, focused]); // eslint-disable-line react-hooks/exhaustive-deps
+  const focusFit = useMemo(() => {
+    const i = plan?.routes.findIndex((r) => r.bus_id === focused) ?? -1;
+    return i >= 0 ? mapRoutes[i].points : undefined;
+  }, [mapRoutes, focused, plan]);
   const fleetStates = plan ? plan.routes.map((r) => fleetLive[r.bus_id]) : [];
   const countState = (f) => fleetStates.filter(f).length;
 
@@ -247,18 +263,36 @@ export default function AdminHome() {
                 Not enough seats: {Object.entries(plan.unserved).map(([k, v]) => `${k} (${v})`).join(", ")}. Add or activate buses and re-plan.
               </div>
             )}
+            <div className="route-chips" role="group" aria-label="Highlight a bus on the map">
+              <button className={`route-chip ${focused == null ? "active" : ""}`} onClick={() => setFocusBus(null)}>All buses</button>
+              {plan.routes.map((r, i) => (
+                <button key={r.bus_id} className={`route-chip ${focused === r.bus_id ? "active" : ""}`}
+                  aria-pressed={focused === r.bus_id} onClick={() => toggleFocus(r.bus_id)}>
+                  <span className="dot" style={{ background: colorOf(i) }} /> {r.bus_number}
+                </button>
+              ))}
+            </div>
             <RouteMap
-              routes={plan.routes.map((r, i) => ({ color: ROUTE_COLORS[i % ROUTE_COLORS.length], points: routeToLine(r, plan.campus), label: `${r.bus_number}: ${r.load}/${r.capacity}` }))}
-              stops={plan.routes.flatMap((r, i) => r.stops.map((s) => ({ ...s, id: `${r.bus_id}-${s.id}`, label: `${s.pickup} → ${r.bus_number}`, color: ROUTE_COLORS[i % ROUTE_COLORS.length] })))}
+              routes={mapRoutes}
+              stops={mapStops}
               campus={plan.campus}
-              buses={liveBuses}
+              buses={focused == null ? liveBuses : liveBuses.map((b) => (b.id === focused ? b : { ...b, faded: true }))}
+              fit={focusFit}
+              lanes
               height={460}
             />
+            <p className="muted small" style={{ margin: "6px 0 0" }}>
+              Routes that share a road are drawn side by side. Click a bus (chip, card or line) to highlight its route.
+            </p>
             <div className="route-grid">
               {plan.routes.map((r, i) => {
                 const pct = Math.round((100 * r.load) / r.capacity);
                 return (
-                  <div className="route-card" key={r.bus_id} style={{ borderLeftColor: ROUTE_COLORS[i % ROUTE_COLORS.length] }}>
+                  <div className={`route-card clickable ${focused === r.bus_id ? "selected" : ""}`} key={r.bus_id}
+                    role="button" tabIndex={0} aria-pressed={focused === r.bus_id}
+                    onClick={() => toggleFocus(r.bus_id)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleFocus(r.bus_id); } }}
+                    style={{ borderLeftColor: colorOf(i), "--route-color": colorOf(i) }}>
                     <div className="row between"><strong>{r.bus_number}</strong><span className={`badge ${pct > 90 ? "warn" : "ok"}`}>{r.load}/{r.capacity} · {pct}%</span></div>
                     <div className="small">{r.stops.map((s) => `${s.name} (${s.pickup})`).join(" → ")} → Campus</div>
                     <div className="muted small">{r.km} km road{r.minutes != null && ` · ${fmtMinutes(r.minutes)}`}</div>
