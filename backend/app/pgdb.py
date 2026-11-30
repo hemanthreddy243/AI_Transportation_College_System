@@ -10,6 +10,7 @@ Rows support both row["col"] and row[0], like sqlite3.Row.
 """
 from __future__ import annotations
 
+import atexit
 import re
 import threading
 from functools import lru_cache
@@ -173,3 +174,6 @@ def drop_all(conn: Connection):
     """Used by `python -m app.seed --reset` with Postgres: remove every app table."""
     for (t,) in conn.execute("SELECT tablename FROM pg_tables WHERE schemaname = current_schema()").fetchall():
         conn.execute(f'DROP TABLE IF EXISTS "{t}" CASCADE')
+
+
+atexit.register(close_pool)  # close connections cleanly when the server/script exits

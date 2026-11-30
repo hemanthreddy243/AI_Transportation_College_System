@@ -3,6 +3,11 @@ import os
 # Keep tests fast and offline: straight-line distances instead of calling the OSRM server.
 os.environ.setdefault("ROUTING_PROVIDER", "straight")
 
+# NEVER let tests touch a real database from backend/.env (they wipe their database before each test).
+# Postgres tests only run against TEST_DATABASE_URL (see below).
+os.environ["DATABASE_URL"] = ""
+
+
 # Tests must not pick up real Razorpay keys from backend/.env: demo checkout unless a test enables it.
 for _k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"):
     os.environ[_k] = ""
