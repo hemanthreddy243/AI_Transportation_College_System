@@ -70,11 +70,13 @@ export default function DriverHome({ me }) {
     const path = samplePath(routeToLine(data.route, data.campus), 250);
     let i = 0;
     setMode("sim");
-    send({ lat: path[0][0], lng: path[0][1] });
+    // 250 m every 1.5 s is ~600 km/h in real time; tell the server it's a 20x fast-forward of a ~30 km/h bus.
+    const SIM_SPEEDUP = 20;
+    send({ lat: path[0][0], lng: path[0][1], sim_speedup: SIM_SPEEDUP });
     simTimer.current = setInterval(() => {
       i += 1;
       if (i >= path.length) { stop(); return; }
-      send({ lat: path[i][0], lng: path[i][1] });
+      send({ lat: path[i][0], lng: path[i][1], sim_speedup: SIM_SPEEDUP });
     }, 1500);
   };
 
